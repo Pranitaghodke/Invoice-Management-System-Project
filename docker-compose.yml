@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    environment:
+      SA_PASSWORD: "YourStrong@Pass123"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+
+  invoice-api:
+    build:
+      context: .
+      dockerfile: Backend/InvoiceManagementSystem.API/Dockerfile
+    container_name: invoice-api
+    ports:
+      - "5000:8080"
+    depends_on:
+      - sqlserver
+      - redis
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=InvoiceDB;User=sa;Password=YourStrong@Pass123;TrustServerCertificate=True;"
+      Jwt__Key: "THIS_IS_SUPER_SECRET_KEY"
+      Jwt__Issuer: "InvoiceApp"
+      Jwt__Audience: "InvoiceApp"
+
+  invoice-react:
+    build:
+      context: ./invoice-frontend
+    container_name: invoice-react
+    ports:
+      - "3000:80"
+    depends_on:
+      - invoice-api
+
+volumes:
+  sql_data:
